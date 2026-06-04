@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tic-Tac-Toe</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --board: #1e293b;
+      --cell: #334155;
+      --cell-hover: #475569;
+      --x-color: #38bdf8;
+      --o-color: #fb7185;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --win: #22c55e;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+    h1 { margin: 0; font-weight: 700; letter-spacing: 1px; }
+    .controls {
+      display: flex;
+      gap: 20px;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+    }
+    .control {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 0.8rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .control select {
+      background: var(--cell);
+      color: var(--text);
+      border: 1px solid var(--cell-hover);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 0.95rem;
+      cursor: pointer;
+    }
+    #difficulty.hidden { visibility: hidden; }
+    #status {
+      font-size: 1.25rem;
+      min-height: 1.5em;
+      font-weight: 600;
+    }
+    #board {
+      display: grid;
+      grid-template-columns: repeat(3, 100px);
+      grid-template-rows: repeat(3, 100px);
+      gap: 8px;
+      background: var(--board);
+      padding: 8px;
+      border-radius: 12px;
+    }
+    .cell {
+      background: var(--cell);
+      border: none;
+      border-radius: 8px;
+      font-size: 3rem;
+      font-weight: 700;
+      color: var(--text);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.15s, transform 0.05s;
+    }
+    .cell:hover:not(:disabled) { background: var(--cell-hover); }
+    .cell:active:not(:disabled) { transform: scale(0.95); }
+    .cell:disabled { cursor: default; }
+    .cell.x { color: var(--x-color); }
+    .cell.o { color: var(--o-color); }
+    .cell.win { background: var(--win); color: #052e16; }
+    #reset {
+      background: var(--x-color);
+      color: #052e16;
+      border: none;
+      padding: 10px 24px;
+      font-size: 1rem;
+      font-weight: 600;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    #reset:hover { filter: brightness(1.1); }
+    .scoreboard {
+      display: flex;
+      gap: 24px;
+      font-size: 0.95rem;
+      color: var(--muted);
+    }
+    .scoreboard b { color: var(--text); }
+  </style>
+</head>
+<body>
+  <h1>Tic-Tac-Toe</h1>
+
+  <div class="controls">
+    <label class="control">
+      Mode
+      <select id="mode">
+        <option value="cpu">1 Player (vs Computer)</option>
+        <option value="2p">2 Players</option>
+      </select>
+    </label>
+    <label class="control" id="difficulty">
+      Difficulty
+      <select id="level">
+        <option value="hard">Hard (unbeatable)</option>
+        <option value="easy">Easy</option>
+      </select>
+    </label>
+  </div>
+
+  <div id="status">X's turn</div>
+  <div id="board"></div>
+
+  <div class="scoreboard">
+    <span>X: <b id="scoreX">0</b></span>
+    <span>Draws: <b id="scoreD">0</b></span>
+    <span>O: <b id="scoreO">0</b></span>
+  </div>
+
+  <button id="reset">New Game</button>
+
+  <script>
+    const boardEl = document.getElementById("board");
+    const statusEl = document.getElementById("status");
+    const resetBtn = document.getElementById("reset");
+    const modeEl = document.getElementById("mode");
+    const levelEl = document.getElementById("level");
+    const difficultyEl = document.getElementById("difficulty");
+    const scoreEls = {
+      X: document.getElementById("scoreX"),
+      O: document.getElementById("scoreO"),
+      D: document.getElementById("scoreD"),
+    };
+
+    const HUMAN = "X";   // human always plays X (and moves first)
+    const CPU = "O";
+
+    const WINS = [
+      [0, 1, 2], [3, 4, 5], [6, 7, 8], // rows
+      [0, 3, 6], [1, 4, 7], [2, 5, 8], // cols
+      [0, 4, 8], [2, 4, 6],            // diagonals
+    ];
+
+    const scores = { X: 0, O: 0, D: 0 };
+    let board, current, over;
+
+    function init() {
+      board = Array(9).fill("");
+      current = "X";
+      over = false;
+      boardEl.innerHTML = "";
+      for (let i = 0; i < 9; i++) {
+        const btn = document.createElement("button");
+        btn.className = "cell";
+        btn.dataset.index = i;
+        btn.addEventListener("click", () => move(i));
+        boardEl.appendChild(btn);
+      }
+      statusEl.textContent = "X's turn";
+    }
+
+    function isCpuMode() {
+      return modeEl.value === "cpu";
+    }
+
+    function move(i) {
+      if (over || board[i]) return;
+      // In CPU mode, ignore clicks while it's the computer's turn.
+      if (isCpuMode() && current === CPU) return;
+      place(i, current);
+      advance();
+    }
+
+    function place(i, player) {
+      board[i] = player;
+      const cell = boardEl.children[i];
+      cell.textContent = player;
+      cell.classList.add(player.toLowerCase());
+      cell.disabled = true;
+    }
+
+    function advance() {
+      const winLine = getWin(board);
+      if (winLine) {
+        over = true;
+        winLine.forEach(idx => boardEl.children[idx].classList.add("win"));
+        statusEl.textContent = current + " wins! 🎉";
+        scores[current]++;
+        updateScores();
+        disableAll();
+        return;
+      }
+      if (board.every(c => c)) {
+        over = true;
+        statusEl.textContent = "It's a draw!";
+        scores.D++;
+        updateScores();
+        return;
+      }
+      current = current === "X" ? "O" : "X";
+      statusEl.textContent = current + "'s turn";
+
+      if (isCpuMode() && current === CPU) {
+        statusEl.textContent = "Computer is thinking…";
+        disableAll();
+        setTimeout(cpuMove, 350);
+      }
+    }
+
+    function cpuMove() {
+      if (over) return;
+      const i = levelEl.value === "easy" ? randomMove() : bestMove();
+      place(i, CPU);
+      // Re-enable empty cells for the human's next turn.
+      reenableEmpty();
+      advance();
+    }
+
+    function randomMove() {
+      const empty = board.map((c, i) => c ? null : i).filter(i => i !== null);
+      // Deterministic-but-varied pick without Math.random dependency on first move.
+      return empty[Math.floor(Math.random() * empty.length)];
+    }
+
+    // Minimax: returns the index of the optimal move for the CPU.
+    function bestMove() {
+      let bestScore = -Infinity, choice = -1;
+      for (let i = 0; i < 9; i++) {
+        if (board[i]) continue;
+        board[i] = CPU;
+        const score = minimax(board, 0, false);
+        board[i] = "";
+        if (score > bestScore) { bestScore = score; choice = i; }
+      }
+      return choice;
+    }
+
+    function minimax(b, depth, isMax) {
+      const win = getWin(b);
+      if (win) {
+        const winner = b[win[0]];
+        return winner === CPU ? 10 - depth : depth - 10;
+      }
+      if (b.every(c => c)) return 0;
+
+      if (isMax) {
+        let best = -Infinity;
+        for (let i = 0; i < 9; i++) {
+          if (b[i]) continue;
+          b[i] = CPU;
+          best = Math.max(best, minimax(b, depth + 1, false));
+          b[i] = "";
+        }
+        return best;
+      } else {
+        let best = Infinity;
+        for (let i = 0; i < 9; i++) {
+          if (b[i]) continue;
+          b[i] = HUMAN;
+          best = Math.min(best, minimax(b, depth + 1, true));
+          b[i] = "";
+        }
+        return best;
+      }
+    }
+
+    function getWin(b) {
+      return WINS.find(([a, c, d]) =>
+        b[a] && b[a] === b[c] && b[a] === b[d]
+      );
+    }
+
+    function disableAll() {
+      for (const cell of boardEl.children) cell.disabled = true;
+    }
+
+    function reenableEmpty() {
+      for (let i = 0; i < 9; i++) {
+        if (!board[i]) boardEl.children[i].disabled = false;
+      }
+    }
+
+    function updateScores() {
+      scoreEls.X.textContent = scores.X;
+      scoreEls.O.textContent = scores.O;
+      scoreEls.D.textContent = scores.D;
+    }
+
+    function syncControls() {
+      difficultyEl.classList.toggle("hidden", !isCpuMode());
+    }
+
+    modeEl.addEventListener("change", () => { syncControls(); init(); });
+    levelEl.addEventListener("change", init);
+    resetBtn.addEventListener("click", init);
+
+    syncControls();
+    init();
+  </script>
+</body>
+</html>
