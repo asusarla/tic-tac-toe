@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tic-Tac-Toe (Java backend)</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --board: #1e293b;
+      --cell: #334155;
+      --cell-hover: #475569;
+      --x-color: #38bdf8;
+      --o-color: #fb7185;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --win: #22c55e;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+    h1 { margin: 0; font-weight: 700; letter-spacing: 1px; }
+    .subtitle { color: var(--muted); font-size: 0.85rem; margin-top: -12px; }
+    .controls {
+      display: flex; gap: 20px; flex-wrap: wrap;
+      justify-content: center; align-items: center;
+    }
+    .control {
+      display: flex; flex-direction: column; gap: 4px;
+      font-size: 0.8rem; color: var(--muted);
+      text-transform: uppercase; letter-spacing: 0.5px;
+    }
+    .control select {
+      background: var(--cell); color: var(--text);
+      border: 1px solid var(--cell-hover); border-radius: 8px;
+      padding: 8px 12px; font-size: 0.95rem; cursor: pointer;
+    }
+    #difficulty.hidden { visibility: hidden; }
+    #status { font-size: 1.25rem; min-height: 1.5em; font-weight: 600; }
+    #board {
+      display: grid;
+      grid-template-columns: repeat(3, 100px);
+      grid-template-rows: repeat(3, 100px);
+      gap: 8px; background: var(--board);
+      padding: 8px; border-radius: 12px;
+    }
+    .cell {
+      background: var(--cell); border: none; border-radius: 8px;
+      font-size: 3rem; font-weight: 700; color: var(--text);
+      cursor: pointer; display: flex; align-items: center; justify-content: center;
+      transition: background 0.15s, transform 0.05s;
+    }
+    .cell:hover:not(:disabled) { background: var(--cell-hover); }
+    .cell:active:not(:disabled) { transform: scale(0.95); }
+    .cell:disabled { cursor: default; }
+    .cell.x { color: var(--x-color); }
+    .cell.o { color: var(--o-color); }
+    .cell.win { background: var(--win); color: #052e16; }
+    button.action {
+      background: var(--x-color); color: #052e16; border: none;
+      padding: 10px 24px; font-size: 1rem; font-weight: 600;
+      border-radius: 8px; cursor: pointer;
+    }
+    button.action.secondary { background: var(--cell); color: var(--text); }
+    button.action:hover { filter: brightness(1.1); }
+    .row { display: flex; gap: 12px; }
+    .scoreboard { display: flex; gap: 24px; font-size: 0.95rem; color: var(--muted); }
+    .scoreboard b { color: var(--text); }
+  </style>
+</head>
+<body>
+  <h1>Tic-Tac-Toe</h1>
+  <div class="subtitle">UI in JavaScript · logic &amp; scores served by a Java backend</div>
+
+  <div class="controls">
+    <label class="control">
+      Mode
+      <select id="mode">
+        <option value="cpu">1 Player (vs Computer)</option>
+        <option value="2p">2 Players</option>
+      </select>
+    </label>
+    <label class="control" id="difficulty">
+      Difficulty
+      <select id="level">
+        <option value="hard">Hard (unbeatable)</option>
+        <option value="easy">Easy</option>
+      </select>
+    </label>
+  </div>
+
+  <div id="status">X's turn</div>
+  <div id="board"></div>
+
+  <div class="scoreboard">
+    <span>X: <b id="scoreX">0</b></span>
+    <span>Draws: <b id="scoreD">0</b></span>
+    <span>O: <b id="scoreO">0</b></span>
+  </div>
+
+  <div class="row">
+    <button id="reset" class="action">New Game</button>
+    <button id="resetScores" class="action secondary">Reset Scores</button>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

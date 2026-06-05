@@ -18,3 +18,10 @@ node_modules/
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
+
+# Java build output
+out/
+*.class
+
+# Runtime data (scores + game history written by the backend)
+data/
